@@ -3,7 +3,7 @@
 import argparse
 from contextlib import contextmanager
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, DecimalException
 import re
 import sqlite3
 
@@ -20,11 +20,18 @@ def parse_date(value):
 def parse_amount(value):
     try:
         amount = Decimal(value)
-    except InvalidOperation as error:
+    except DecimalException as error:
         raise ValueError("amount must be a number with at most two decimal places") from error
     if not amount.is_finite() or amount <= 0:
         raise ValueError("amount must be a positive number")
-    cents = amount * 100
+    if amount > Decimal(2**63 - 1) / 100:
+        raise ValueError("amount is too large to store")
+    try:
+        cents = amount * 100
+    except DecimalException as error:
+        raise ValueError("amount must have at most two decimal places") from error
+    if cents <= 0:
+        raise ValueError("amount must be at least 0.01")
     if cents != cents.to_integral_value():
         raise ValueError("amount must have at most two decimal places")
     return int(cents)

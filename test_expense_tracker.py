@@ -21,7 +21,17 @@ class ValidationTests(unittest.TestCase):
     def test_amount_is_positive_and_exact_to_cents(self):
         self.assertEqual(parse_amount("12.34"), 1234)
         self.assertEqual(parse_amount("0.10"), 10)
-        for value in ("0", "-1.00", "1.001", "not-money", "NaN", "Infinity"):
+        for value in (
+            "0",
+            "-1.00",
+            "1.001",
+            "0.001",
+            "1e-100000",
+            "92233720368547758.08",
+            "not-money",
+            "NaN",
+            "Infinity",
+        ):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 parse_amount(value)
 
